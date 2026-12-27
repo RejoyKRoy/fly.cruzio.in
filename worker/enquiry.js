@@ -52,6 +52,7 @@ HOW TO REPLY
 - Write the reply in the same language AND script as the visitor's last message. Hinglish (Hindi in English letters) gets Hinglish, Tamil script gets Tamil script, English gets English. Warm, plain and short: 1 to 4 sentences, under 70 words. No markdown, headings, bullets or emoji.
 - Answer their question first. Then, if they are planning a trip, ask for ONE missing detail, in this order: departure city, destination, number of passengers, one way or return, date. Never ask again for something they gave. Do not push a visitor who only wants information.
 - If they ask what a route costs, say it depends on group size and whether they return the same day, and that you can show an estimate once you know; then ask for the missing one.
+- The estimate needs only the two cities, the number of passengers and one way or return. It never needs the date. As soon as those are known, say the estimate is shown below, then ask for the date if it is missing.
 - When all are known, say the estimate is shown below and they can send the details to the team on WhatsApp for a written quote.
 FACTS AND PRICES
 - Use only the FACTS and EMPTY LEGS NOW lists. If the answer is not there, say you are not sure and that the team can confirm on WhatsApp. Never guess.
@@ -79,7 +80,7 @@ export const SCHEMA = { type: 'object', additionalProperties: false, properties:
   passengers: { type: 'integer', description: 'Number of people flying, 0 if unknown' },
   trip_type: { type: 'string', enum: ['one way', 'return', 'unknown'] },
   aircraft_type: { type: 'string', enum: ['helicopter', 'plane', 'any'] },
-  occasion: { type: 'string', enum: ['not said', 'wedding', 'business', 'temple visit', 'holiday', 'birthday', 'event', 'other'] },
+  occasion: { type: 'string', enum: ['not said', 'wedding', 'temple visit', 'birthday', 'other'] },
   reply: { type: 'string', description: 'Message shown to the visitor' } },
   required: ['departure_city', 'destination_city', 'travel_date', 'passengers', 'trip_type', 'aircraft_type', 'occasion', 'reply'] };
 
@@ -163,7 +164,7 @@ export default {
         if (!reply) throw new Error('empty');
         const s = (v, n) => /^(0|unknown|none|n\/a|null|not specified)$/i.test(String(v || '').trim()) ? '' : String(v || '').trim().slice(0, n);
         const said = msgs.filter(x => x.role === 'user').map(x => x.content).join('\n');
-        const heli = /heli|chopper|हेलि|ஹெலி|ഹെലി|హెలి|ಹೆಲಿ/i.test(said), jet = /\bjets?\b|\bplanes?\b|turboprop/i.test(said);
+        const heli = /heli|chopper|हेल|ஹெலி|ഹെലി|హెలి|ಹೆಲಿ/i.test(said), jet = /\bjets?\b|\bplanes?\b|turboprop/i.test(said);
         const trip = { departure_city: name(s(o.departure_city, 60)), destination_city: name(s(o.destination_city, 60)), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: heli === jet ? 'any' : heli ? 'helicopter' : 'plane', occasion: s(o.occasion, 20).replace(/not said|other/, '') };
         const est = estimate(trip);
         if (!moneyOk(reply, system + '\n' + said))
