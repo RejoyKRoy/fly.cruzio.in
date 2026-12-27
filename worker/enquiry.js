@@ -20,7 +20,7 @@ const name = v => { const k = city(v); return k ? k[0].toUpperCase() + k.slice(1
 
 const FACTS = `ABOUT
 Fly Cruzio, a product of Shine Ventures, arranges private jet, turboprop and helicopter charters across India and abroad. It does not own or operate aircraft; licensed operators do. The operator is named on the quote before the customer pays. Run by two friends, Sid and Jo. Works online, no walk-in office; meetings in Chennai on request.
-Contact: WhatsApp or call +91 96053 70108, email hello@cruzio.in, 9 am to 9 pm every day. Enquiries and quotes are free. Rental cars, villas and hotels can be arranged on request through partners.
+Contact: WhatsApp or call +91 96053 70108, email hello@cruzio.in, 9 am to 9 pm every day. Enquiries and quotes are free. Food and drinks on board depend on the operator and are confirmed with the quote. Rental cars, villas and hotels can be arranged on request through partners.
 
 AIRCRAFT (seats; range; cruise; indicative 2026 rate per flying hour before 18% GST)
 Bell 407, single-engine helicopter: 6; 550 km; 230 km/h; ₹1.25 to 1.85 lakh
@@ -138,6 +138,19 @@ export async function prompt(msgs) {
 const parse = r => { const o = r.choices ? r.choices[0].message.content : r.response; return typeof o === 'string' ? JSON.parse(o.slice(o.indexOf('{'), o.lastIndexOf('}') + 1)) : o; };
 const tidy = t => String(t || '').replace(/[*#_`]/g, '').replace(/[\u202f\u00a0]/g, ' ').replace(/\u2011/g, '-').trim().slice(0, 900);
 
+// Empty legs that match the cities in the visitor's message, or in the trip so far
+export function pick(L, text, trip) {
+  const t = ' ' + text.toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ') + ' ', low = x => x.toLowerCase();
+  const all = new Set(L.flatMap(l => l.route.split(' to ')).map(low)); Object.keys(CITY).forEach(c => all.add(c));
+  const words = [...[...all].map(c => [c, c]), ...Object.entries(ALIAS)];
+  const named = [...new Set(words.filter(([w]) => t.includes(` ${w} `)).map(([, c]) => c))];
+  const is = (c, re) => words.some(([w, x]) => x === c && re(w).test(t));
+  let from = named.find(c => is(c, w => new RegExp(` (from|ex) ${w} | ${w} (se|to) `))), to = named.find(c => c !== from && is(c, w => new RegExp(` (to|for|towards) ${w} | ${w} (ke liye|jana) `)));
+  const any = named.filter(c => c !== from && c !== to);
+  if (!named.length) { from = low(trip.departure_city || '') || undefined; to = low(trip.destination_city || '') || undefined; }
+  return L.filter(l => { const [a, b] = l.route.split(' to ').map(low); return (!from || a === from) && (!to || b === to) && any.every(c => a === c || b === c); }).slice(0, 5);
+}
+
 const json = (o, status, origin) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': origin, vary: 'origin' } });
 
 export default {
@@ -170,24 +183,28 @@ export default {
         const heli = /heli|chopper|हेल|ஹெலி|ഹെലി|హెలి|ಹೆಲಿ/i.test(said), jet = /\bjets?\b|\bplanes?\b|turboprop/i.test(said);
         const trip = { departure_city: name(s(o.departure_city, 60)), destination_city: name(s(o.destination_city, 60)), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: heli === jet ? 'any' : heli ? 'helicopter' : 'plane', occasion: s(o.occasion, 20).replace(/not said|other/, '') };
         const est = estimate(trip);
-        // Once an estimate exists, the reply is written again knowing that it is on screen
-        if (est && !/empty|\blegs?\b|खाली/i.test(last)) {
+        const askLegs = /empty|\blegs?\b|खाली/i.test(last);
+        let shown = null, now = '';
+        if (askLegs) {
+          const L = await legs(new Date(Date.now() + 198e5).toISOString().slice(0, 10));
+          shown = L && pick(L, last, trip);
+          now = !L ? 'the empty leg list could not be read. Say so and point them to the empty legs page.'
+            : shown.length ? `a table with ${shown.length === 1 ? 'one matching empty leg' : `the next ${shown.length} matching empty legs`} IS ON SCREEN directly under your reply. Say that there ${shown.length === 1 ? 'is one' : 'are some'} for what they asked, shown below, and that the team must confirm availability. Do NOT name any route, date, aircraft or price. Then ask which one interests them, or how many people are flying.`
+            : 'NO listed empty leg matches what they asked, whatever the list above may suggest. Say so, and offer to ask operators if they share their route, dates and number of people. Do not name other flights.';
+        } else if (est) {
+          const next = trip.travel_date ? `Repeat the date (${trip.travel_date}) and invite them to tap the WhatsApp button for a written quote.` : 'Then ask which date they want to fly. The date is for the written quote, not for the estimate.';
+          now = `an estimate table for ${trip.departure_city} to ${trip.destination_city}, ${trip.passengers} people, ${trip.trip_type}, IS ON SCREEN directly under your reply. It shows ${est.options.map(x => x.name).join(', ')} with prices. If they asked something else, answer it first, and if FACTS does not cover it say the team will confirm it with the quote. Then say the estimate is below. Never say you need more to show an estimate. Do not repeat rates. ${next}`;
+        }
+        // The reply is written again once we know what the visitor will see under it
+        if (now) {
           try {
-            const next = trip.travel_date ? `Repeat the date (${trip.travel_date}) and invite them to tap the WhatsApp button for a written quote.` : 'Then ask which date they want to fly. The date is for the written quote, not for the estimate.';
-            const again = `\n\nRIGHT NOW: an estimate table for ${trip.departure_city} to ${trip.destination_city}, ${trip.passengers} people, ${trip.trip_type}, IS ON SCREEN directly under your reply. It shows ${est.options.map(x => x.name).join(', ')} with prices. Answer any question they asked, then say the estimate is below. Never say you need more to show an estimate. Do not repeat rates. ${next} Two or three short sentences.`;
-            const b = tidy(parse(await env.AI.run(m, { ...input, messages: [{ role: 'system', content: system + again }, ...msgs.slice(-16)], reasoning_effort: 'low' })).reply);
+            const b = tidy(parse(await env.AI.run(m, { ...input, messages: [{ role: 'system', content: `${system}\n\nRIGHT NOW: ${now} Two or three short sentences.` }, ...msgs.slice(-16)], reasoning_effort: 'low' })).reply);
             if (b) reply = b;
           } catch {}
         }
         if (!moneyOk(reply, system + '\n' + said))
           reply = est ? 'I have put an estimate for your trip below. The team can confirm the exact price in a written quote on WhatsApp.' : 'I do not want to guess at that price. Share your route, date and number of passengers, and the team will send a written quote on WhatsApp.';
-        let shown = null;
-        if (/empty|\blegs?\b|खाली/i.test(last)) {
-          const L = await legs(new Date(Date.now() + 198e5).toISOString().slice(0, 10)), f = trip.departure_city, d = trip.destination_city;
-          const hit = (L || []).filter(l => { const [a, b] = l.route.split(' to '); return (!f || a === f) && (!d || b === d); });
-          shown = hit.slice(0, 5);
-        }
-        return json({ reply, trip, estimate: shown ? null : est, legs: shown && shown.length ? shown : null }, 200, SITE);
+        return json({ reply, trip, estimate: askLegs ? null : est, legs: shown && shown.length ? shown : null }, 200, SITE);
       } catch (e) { if (/4006|allocation|neurons/i.test(String(e))) break; }
     }
     return json({ error: 'busy' }, 503, SITE);
