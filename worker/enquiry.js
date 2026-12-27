@@ -15,6 +15,8 @@ const CITY = { chennai: [12.99, 80.17], mumbai: [19.09, 72.87], delhi: [28.56, 7
 const ALIAS = { bangalore: 'bengaluru', bombay: 'mumbai', madras: 'chennai', 'new delhi': 'delhi', calcutta: 'kolkata', cochin: 'kochi', maldives: 'male', benares: 'varanasi', tirumala: 'tirupati', banaras: 'varanasi' };
 const city = s => { const k = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim(); const n = ALIAS[k] || k; return CITY[n] ? n : null; };
 
+const name = v => { const k = city(v); return k ? k[0].toUpperCase() + k.slice(1) : v; };
+
 const FACTS = `ABOUT
 Fly Cruzio, a product of Shine Ventures, arranges private jet, turboprop and helicopter charters across India and abroad. It does not own or operate aircraft; licensed operators do. The operator is named on the quote before the customer pays. Run by two friends, Sid and Jo. Works online, no walk-in office; meetings in Chennai on request.
 Contact: WhatsApp or call +91 96053 70108, email hello@cruzio.in, 9 am to 9 pm every day. Enquiries and quotes are free. Rental cars, villas and hotels can be arranged on request through partners.
@@ -75,9 +77,9 @@ export const SCHEMA = { type: 'object', additionalProperties: false, properties:
   passengers: { type: 'integer', description: 'Number of people flying, 0 if unknown' },
   trip_type: { type: 'string', enum: ['one way', 'return', 'unknown'] },
   aircraft_type: { type: 'string', enum: ['helicopter', 'plane', 'any'] },
-  notes: { type: 'string', description: 'Only what the visitor said about the occasion, luggage or special needs, a few English words, or "". Never your own suggestions' },
+  occasion: { type: 'string', enum: ['not said', 'wedding', 'business', 'temple visit', 'holiday', 'birthday', 'event', 'other'] },
   reply: { type: 'string', description: 'Message shown to the visitor' } },
-  required: ['departure_city', 'destination_city', 'travel_date', 'passengers', 'trip_type', 'aircraft_type', 'notes', 'reply'] };
+  required: ['departure_city', 'destination_city', 'travel_date', 'passengers', 'trip_type', 'aircraft_type', 'occasion', 'reply'] };
 
 const lakh = x => (x >= 100 ? (x / 100).toFixed(2) + ' crore' : x.toFixed(1) + ' lakh');
 export function estimate(t) {
@@ -158,7 +160,7 @@ export default {
         const s = (v, n) => /^(0|unknown|none|n\/a|null|not specified)$/i.test(String(v || '').trim()) ? '' : String(v || '').trim().slice(0, n);
         const said = msgs.filter(x => x.role === 'user').map(x => x.content).join('\n');
         const heli = /heli|chopper|हेलि|ஹெலி|ഹെലി|హెలి|ಹೆಲಿ/i.test(said), jet = /\bjets?\b|\bplanes?\b|turboprop/i.test(said);
-        const trip = { departure_city: s(o.departure_city, 60), destination_city: s(o.destination_city, 60), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: heli === jet ? 'any' : heli ? 'helicopter' : 'plane', notes: s(o.notes, 160) };
+        const trip = { departure_city: name(s(o.departure_city, 60)), destination_city: name(s(o.destination_city, 60)), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: heli === jet ? 'any' : heli ? 'helicopter' : 'plane', occasion: s(o.occasion, 20).replace('not said', '') };
         const est = estimate(trip);
         if (!moneyOk(reply, system + '\n' + said))
           reply = est ? 'I have put an estimate for your trip below. The team can confirm the exact price in a written quote on WhatsApp.' : 'I do not want to guess at that price. Share your route, date and number of passengers, and the team will send a written quote on WhatsApp.';
