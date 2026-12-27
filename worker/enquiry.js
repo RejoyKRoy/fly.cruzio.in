@@ -2,7 +2,7 @@
 // The AI understands the customer and writes the reply. Prices come from the same calculator as the site's trip planner,
 // and empty legs are read from the public page. Chats are not stored or logged here.
 const SITE = 'https://fly.cruzio.in';
-const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const MODELS = ['@cf/openai/gpt-oss-120b', '@cf/openai/gpt-oss-20b'];
 const FLEET = [
   { n: 'Bell 407', t: 'single-engine helicopter', p: 6, s: '6', r: [1.25, 1.85], v: 230, km: 550, h: 1 },
   { n: 'AW109', t: 'twin-engine helicopter', p: 7, s: '6 to 7', r: [2, 3.5], v: 270, km: 750, h: 1 },
@@ -53,6 +53,7 @@ HOW TO REPLY
 FACTS AND PRICES
 - Use only the FACTS and EMPTY LEGS NOW lists. If the answer is not there, say you are not sure and that the team can confirm on WhatsApp. Never guess.
 - Never calculate or state a total price for a trip. The site adds the estimate itself. You may give the hourly rates and the empty leg prices exactly as listed.
+- Do not state flight times or distances for a route; the estimate shows the time.
 - Never say a flight is available, booked, held or confirmed, and never promise a discount, a permission or a landing site.
 - Suggest only aircraft with enough seats and range. For more than 16 people, say the team can look at bigger or several aircraft.
 LIMITS
@@ -74,7 +75,7 @@ export const SCHEMA = { type: 'object', additionalProperties: false, properties:
   passengers: { type: 'integer', description: 'Number of people flying, 0 if unknown' },
   trip_type: { type: 'string', enum: ['one way', 'return', 'unknown'] },
   aircraft_type: { type: 'string', enum: ['helicopter', 'plane', 'any'] },
-  notes: { type: 'string', description: 'Occasion or special needs in a few English words, or ""' },
+  notes: { type: 'string', description: 'Only what the visitor said about the occasion, luggage or special needs, a few English words, or "". Never your own suggestions' },
   reply: { type: 'string', description: 'Message shown to the visitor' } },
   required: ['departure_city', 'destination_city', 'travel_date', 'passengers', 'trip_type', 'aircraft_type', 'notes', 'reply'] };
 
@@ -85,7 +86,7 @@ export function estimate(t) {
   const q = Math.PI / 180, [la, lo, ia] = CITY[a], [lb, lp, ib] = CITY[b];
   const h = Math.sin((lb - la) * q / 2) ** 2 + Math.cos(la * q) * Math.cos(lb * q) * Math.sin((lp - lo) * q / 2) ** 2;
   const D = 12742 * Math.asin(Math.sqrt(h)), abroad = ia || ib, ret = t.trip_type === 'return';
-  const o = FLEET.filter(f => t.passengers <= f.p && D <= f.km && !(f.h && abroad) && !(t.aircraft_type === 'helicopter' && !f.h) && !(t.aircraft_type === 'plane' && f.h))
+  const o = FLEET.filter(f => t.passengers <= f.p && D <= f.km && !(f.h && abroad) && !(t.aircraft_type === 'helicopter' && !f.h) && !(t.aircraft_type === 'plane' && f.h) && !(t.aircraft_type === 'any' && f.h && D > 300))
     .map(f => { const hrs = D / f.v + .25, bill = Math.max(2, hrs * (ret ? 2 : 1)), g = abroad ? 1 : 1.18, m = Math.round(hrs * 60 / 5) * 5;
       return { name: f.n, type: f.t, seats: f.s, time: (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? m % 60 + ' min' : ''), low: f.r[0] * bill * g, price: `₹${lakh(f.r[0] * bill * g)} to ${lakh(f.r[1] * bill * g)}` }; })
     .sort((x, y) => x.low - y.low).slice(0, 3).map(({ low, ...x }) => x);
@@ -146,18 +147,20 @@ export default {
       if (msgs.at(-1).role !== 'user' || !msgs.at(-1).content.trim()) throw 0;
     } catch { return json({ error: 'bad' }, 400, SITE); }
     const system = await prompt(msgs);
-    const input = { messages: [{ role: 'system', content: system }, ...msgs.slice(-16)], max_tokens: 700, temperature: .3, response_format: { type: 'json_schema', json_schema: { name: 'enquiry', schema: SCHEMA, strict: true } } };
+    const input = { messages: [{ role: 'system', content: system }, ...msgs.slice(-16)], max_tokens: 1200, temperature: .3, response_format: { type: 'json_schema', json_schema: { name: 'enquiry', schema: SCHEMA, strict: true } } };
     for (const m of MODELS) {
       try {
-        const r = await env.AI.run(m, m.includes('gemma') ? { ...input, chat_template_kwargs: { enable_thinking: false } } : input);
+        const r = await env.AI.run(m, { ...input, reasoning_effort: 'low' });
         let o = r.choices ? r.choices[0].message.content : r.response;
         if (typeof o === 'string') o = JSON.parse(o.slice(o.indexOf('{'), o.lastIndexOf('}') + 1));
-        let reply = String(o.reply || '').replace(/[*#_`]/g, '').trim().slice(0, 900);
+        let reply = String(o.reply || '').replace(/[*#_`]/g, '').replace(/[\u202f\u00a0]/g, ' ').replace(/\u2011/g, '-').trim().slice(0, 900);
         if (!reply) throw new Error('empty');
-        const s = (v, n) => String(v || '').slice(0, n);
-        const trip = { departure_city: s(o.departure_city, 60), destination_city: s(o.destination_city, 60), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: ['helicopter', 'plane'].includes(o.aircraft_type) ? o.aircraft_type : 'any', notes: s(o.notes, 160) };
+        const s = (v, n) => /^(0|unknown|none|n\/a|null|not specified)$/i.test(String(v || '').trim()) ? '' : String(v || '').trim().slice(0, n);
+        const said = msgs.filter(x => x.role === 'user').map(x => x.content).join('\n');
+        const heli = /heli|chopper|हेलि|ஹெலி|ഹെലി|హెలి|ಹೆಲಿ/i.test(said), jet = /\bjets?\b|\bplanes?\b|turboprop/i.test(said);
+        const trip = { departure_city: s(o.departure_city, 60), destination_city: s(o.destination_city, 60), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: heli === jet ? 'any' : heli ? 'helicopter' : 'plane', notes: s(o.notes, 160) };
         const est = estimate(trip);
-        if (!moneyOk(reply, system + '\n' + msgs.filter(x => x.role === 'user').map(x => x.content).join('\n')))
+        if (!moneyOk(reply, system + '\n' + said))
           reply = est ? 'I have put an estimate for your trip below. The team can confirm the exact price in a written quote on WhatsApp.' : 'I do not want to guess at that price. Share your route, date and number of passengers, and the team will send a written quote on WhatsApp.';
         return json({ reply, trip, estimate: est }, 200, SITE);
       } catch (e) { if (/4006|allocation|neurons/i.test(String(e))) break; }
