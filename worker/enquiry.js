@@ -13,7 +13,8 @@ const FLEET = [
   { n: 'Global 6000', t: 'ultra-long-range jet', p: 16, s: '12 to 16', r: [12, 15], v: 880, km: 10500 }];
 const CITY = { chennai: [12.99, 80.17], mumbai: [19.09, 72.87], delhi: [28.56, 77.1], bengaluru: [13.2, 77.71], hyderabad: [17.24, 78.43], kolkata: [22.65, 88.45], goa: [15.38, 73.83], jaipur: [26.82, 75.81], udaipur: [24.62, 73.9], ahmedabad: [23.07, 72.63], kochi: [10.15, 76.4], coimbatore: [11.03, 77.04], tirupati: [13.63, 79.54], madurai: [9.83, 78.09], pune: [18.58, 73.92], shirdi: [19.69, 74.38], varanasi: [25.45, 82.86], lucknow: [26.76, 80.88], dehradun: [30.19, 78.18], amritsar: [31.71, 74.8], srinagar: [33.99, 74.77], guwahati: [26.11, 91.59], dubai: [25.25, 55.36, 1], male: [4.19, 73.53, 1], colombo: [7.18, 79.88, 1], kathmandu: [27.7, 85.36, 1], bangkok: [13.69, 100.75, 1], phuket: [8.11, 98.31, 1], singapore: [1.36, 103.99, 1] };
 const ALIAS = { bangalore: 'bengaluru', bombay: 'mumbai', madras: 'chennai', 'new delhi': 'delhi', calcutta: 'kolkata', cochin: 'kochi', maldives: 'male', benares: 'varanasi', tirumala: 'tirupati', thirupathi: 'tirupati', tirupathi: 'tirupati', thirupati: 'tirupati', cochi: 'kochi', kovai: 'coimbatore', poona: 'pune', bangaluru: 'bengaluru', 'delhi ncr': 'delhi', gurgaon: 'delhi', gurugram: 'delhi', noida: 'delhi', banaras: 'varanasi' };
-const city = s => { const k = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim(); const n = ALIAS[k] || k; return CITY[n] ? n : null; };
+const NATIVE = { 'मुंबई': 'mumbai', 'मुम्बई': 'mumbai', 'दिल्ली': 'delhi', 'नई दिल्ली': 'delhi', 'चेन्नई': 'chennai', 'गोवा': 'goa', 'शिर्डी': 'shirdi', 'बेंगलुरु': 'bengaluru', 'बैंगलोर': 'bengaluru', 'हैदराबाद': 'hyderabad', 'जयपुर': 'jaipur', 'उदयपुर': 'udaipur', 'तिरुपति': 'tirupati', 'पुणे': 'pune', 'वाराणसी': 'varanasi', 'लखनऊ': 'lucknow', 'दुबई': 'dubai', 'कोलकाता': 'kolkata', 'अहमदाबाद': 'ahmedabad', 'சென்னை': 'chennai', 'மும்பை': 'mumbai', 'திருப்பதி': 'tirupati', 'மதுரை': 'madurai', 'கோவா': 'goa', 'பெங்களூரு': 'bengaluru', 'பெங்களூர்': 'bengaluru', 'ஹைதராபாத்': 'hyderabad', 'டெல்லி': 'delhi', 'கோயம்புத்தூர்': 'coimbatore', 'கோவை': 'coimbatore', 'கொச்சி': 'kochi' };
+const city = s => { const w = String(s || '').trim().normalize('NFC'); for (const x in NATIVE) if (x.normalize('NFC') === w) return NATIVE[x]; const k = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim(); const n = ALIAS[k] || k; return CITY[n] ? n : null; };
 
 const name = v => { const k = city(v); return k ? k[0].toUpperCase() + k.slice(1) : v; };
 
@@ -134,6 +135,9 @@ export async function prompt(msgs) {
   return `${RULES}\n\nDATES\nToday is ${day(0)}, India time. Coming days: ${[...Array(13)].map((_, i) => day(i + 1)).join('; ')}.\n\nFACTS\n${FACTS}\n\nEMPTY LEGS NOW\n${list}`;
 }
 
+const parse = r => { const o = r.choices ? r.choices[0].message.content : r.response; return typeof o === 'string' ? JSON.parse(o.slice(o.indexOf('{'), o.lastIndexOf('}') + 1)) : o; };
+const tidy = t => String(t || '').replace(/[*#_`]/g, '').replace(/[\u202f\u00a0]/g, ' ').replace(/\u2011/g, '-').trim().slice(0, 900);
+
 const json = (o, status, origin) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': origin, vary: 'origin' } });
 
 export default {
@@ -158,15 +162,23 @@ export default {
     for (const m of MODELS) {
       try {
         const r = await env.AI.run(m, { ...input, reasoning_effort: 'low' });
-        let o = r.choices ? r.choices[0].message.content : r.response;
-        if (typeof o === 'string') o = JSON.parse(o.slice(o.indexOf('{'), o.lastIndexOf('}') + 1));
-        let reply = String(o.reply || '').replace(/[*#_`]/g, '').replace(/[\u202f\u00a0]/g, ' ').replace(/\u2011/g, '-').trim().slice(0, 900);
+        const o = parse(r);
+        let reply = tidy(o.reply);
         if (!reply) throw new Error('empty');
         const s = (v, n) => /^(0|unknown|none|n\/a|null|not specified)$/i.test(String(v || '').trim()) ? '' : String(v || '').trim().slice(0, n);
         const said = msgs.filter(x => x.role === 'user').map(x => x.content).join('\n');
         const heli = /heli|chopper|हेल|ஹெலி|ഹെലി|హెలి|ಹೆಲಿ/i.test(said), jet = /\bjets?\b|\bplanes?\b|turboprop/i.test(said);
         const trip = { departure_city: name(s(o.departure_city, 60)), destination_city: name(s(o.destination_city, 60)), travel_date: s(o.travel_date, 40), passengers: Math.max(0, Math.min(500, parseInt(o.passengers) || 0)), trip_type: ['one way', 'return'].includes(o.trip_type) ? o.trip_type : 'unknown', aircraft_type: heli === jet ? 'any' : heli ? 'helicopter' : 'plane', occasion: s(o.occasion, 20).replace(/not said|other/, '') };
         const est = estimate(trip);
+        // Once an estimate exists, the reply is written again knowing that it is on screen
+        if (est && !/empty|\blegs?\b|खाली/i.test(last)) {
+          try {
+            const next = trip.travel_date ? `Repeat the date (${trip.travel_date}) and invite them to tap the WhatsApp button for a written quote.` : 'Then ask which date they want to fly. The date is for the written quote, not for the estimate.';
+            const again = `\n\nRIGHT NOW: an estimate table for ${trip.departure_city} to ${trip.destination_city}, ${trip.passengers} people, ${trip.trip_type}, IS ON SCREEN directly under your reply. It shows ${est.options.map(x => x.name).join(', ')} with prices. Answer any question they asked, then say the estimate is below. Never say you need more to show an estimate. Do not repeat rates. ${next} Two or three short sentences.`;
+            const b = tidy(parse(await env.AI.run(m, { ...input, messages: [{ role: 'system', content: system + again }, ...msgs.slice(-16)], reasoning_effort: 'low' })).reply);
+            if (b) reply = b;
+          } catch {}
+        }
         if (!moneyOk(reply, system + '\n' + said))
           reply = est ? 'I have put an estimate for your trip below. The team can confirm the exact price in a written quote on WhatsApp.' : 'I do not want to guess at that price. Share your route, date and number of passengers, and the team will send a written quote on WhatsApp.';
         let shown = null;
