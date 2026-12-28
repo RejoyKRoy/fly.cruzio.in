@@ -16,6 +16,7 @@
 #fchat .ch{display:flex;flex-wrap:wrap;gap:8px}#fchat .ch button{min-height:44px;padding:8px 14px;border:1px solid #e3c9a4;background:none;color:#f3ebe7;font:inherit;font-size:16px;text-align:left;cursor:pointer}#fchat .ch button:hover{background:#5e2f3b}
 #fchat .dots{display:flex;gap:6px;padding:16px 14px}#fchat .dots i{width:7px;height:7px;border-radius:50%;background:#e3c9a4;animation:askd 1.1s infinite}#fchat .dots i:nth-child(2){animation-delay:.18s}#fchat .dots i:nth-child(3){animation-delay:.36s}@keyframes askd{0%,70%,100%{opacity:.25}35%{opacity:1}}
 #fchat .wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0 14px 10px;padding:8px 14px;background:#a81f43;color:#fff;font-weight:600;text-decoration:none}#fchat .wa:hover{background:#c02a51}#fchat .wa[hidden]{display:none}
+#fchat .talk{display:flex;align-items:center;justify-content:center;min-height:46px;margin:0 14px 10px;border:1px solid #e3c9a4;background:none;color:#f3ebe7;font:inherit;font-weight:600;cursor:pointer}#fchat .talk:hover{background:#5e2f3b}#fchat .talk[hidden]{display:none}#fchat .talk:disabled{opacity:.5}
 #fchat form{display:flex;gap:8px;padding:0 14px}#fchat textarea{flex:1;min-height:50px;max-height:120px;padding:12px 14px;border:1px solid #a86b78;border-radius:0;background:#2c0711;color:#f3ebe7;font:inherit;resize:none}#fchat textarea::placeholder{color:#c9aaa6}#fchat form button{min-width:74px;border:0;background:#e3c9a4;color:#2c0711;font:inherit;font-weight:600;cursor:pointer}#fchat form button:disabled{opacity:.5;cursor:default}
 #fchat .fine{padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));font-size:13px;line-height:1.4;color:#dcc3bd;margin:0;max-width:none}#fchat .fine a{color:inherit}#fchat :focus-visible,#fchat-b:focus-visible{outline:3px solid #f1dfc4;outline-offset:2px}
 @media(max-width:820px){#fchat-b{right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));min-height:50px;padding:8px 16px;font-size:16px}}@media(max-width:560px){#fchat{inset:0;width:auto;height:100dvh;border:0}}
@@ -92,11 +93,30 @@
     } catch (e) { d.remove(); ta.value = text; fail('I could not connect. Please try again, or message the team on WhatsApp.'); }
     busy = false; send.disabled = false; if (matchMedia('(hover:hover)').matches) ta.focus();
   }
+  // Voice calls: the button appears only when the assistant says calls are switched on. The call code loads on first use.
+  let call = null, asked = false, gotEst = false;
+  const talk = el('button', 'talk', 'Talk to the assistant'); talk.type = 'button'; talk.hidden = true; box.insertBefore(talk, form);
+  const canTalk = window.isSecureContext && navigator.mediaDevices && window.WebSocket && window.AudioWorkletNode;
+  const checkVoice = async () => {
+    if (asked || !canTalk) return; asked = true;
+    try { const o = await (await fetch(API + 'voice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"action":"status"}' })).json(); talk.hidden = !o.on; } catch (e) { asked = false; }
+  };
+  talk.onclick = async () => {
+    if (busy || call) return; talk.disabled = true;
+    try {
+      const { openCall } = await import('/assets/voice.js');
+      call = openCall({ box, api: API + 'voice', el,
+        onTrip: t => { const o = state.trip || {}; state.trip = Object.fromEntries([...new Set([...Object.keys(o), ...Object.keys(t)])].map(k => [k, t[k] && t[k] !== 'unknown' && t[k] !== 'any' ? t[k] : o[k] || t[k]])); save(); link(); return wa.href; },
+        onEstimate: e => { state.est = e; gotEst = true; save(); link(); return wa.href; },
+        onEnd: turns => { call = null; talk.disabled = false; const said = turns.map(({ role, content }) => ({ role, content })), last = said.filter(t => t.role === 'assistant').pop(); if (last && gotEst) last.est = state.est; gotEst = false; state.log.push(...said); if (state.log.length > 40) state.log = state.log.slice(-40); save(); draw(); } });
+    } catch (e) { call = null; talk.disabled = false; fail('The call could not start. Please type your question, or message the team on WhatsApp.'); }
+  };
   const phone = matchMedia('(max-width:560px)');
   const show = (on, focus = true) => {
     state.open = on; save(); box.hidden = !on; btn.hidden = on; btn.style.display = on ? 'none' : '';
     document.documentElement.style.overflow = on && phone.matches ? 'hidden' : '';
-    if (on) { draw(); if (focus && !phone.matches) ta.focus(); } else if (focus) btn.focus();
+    if (!on && call) call.end();
+    if (on) { checkVoice(); draw(); if (focus && !phone.matches) ta.focus(); } else if (focus) btn.focus();
   };
   btn.onclick = () => show(true);
   box.querySelector('header button').onclick = () => show(false);
