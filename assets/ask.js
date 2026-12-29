@@ -37,7 +37,15 @@
     e.options.forEach(o => { const d = el('div'), dt = el('dt', '', o.name + ' '); dt.append(el('span', '', `${o.type}, ${o.seats} seats, about ${o.time.trim()} flying`)); d.append(dt, el('dd', '', o.price)); dl.append(d); });
     c.append(dl, el('p', '', e.note)); lg.append(c);
   };
+  // Legs come off 4 hours before departure, India time, as on the empty legs page
+  const onSale = l => {
+    const d = /(\d+) (\w{3}) (\d{4})/.exec(l.day), t = /(\d+):(\d\d) (am|pm)/.exec(l.info);
+    if (!d || !t) return true;
+    const mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(d[2]) / 3;
+    return Date.now() < Date.UTC(+d[3], mo, +d[1], t[1] % 12 + (t[3] === 'pm' ? 12 : 0) - 4, +t[2]) - 198e5;
+  };
   const legCard = L => {
+    L = L.filter(onSale); if (!L.length) return;
     const c = el('div', 'est'), dl = el('dl'); c.append(el('b', '', 'Empty legs listed now'));
     L.forEach(l => { const d = el('div'), dt = el('dt', '', l.route + ' '); dt.append(el('span', '', `${l.day}. ${l.info}`)); d.append(dt, el('dd', '', l.price)); dl.append(d); });
     const p = el('p', '', 'We confirm availability before you pay. '), a = el('a', '', 'See the full list'); a.href = '/empty-leg-flights-india/#live'; a.style.color = '#e3c9a4'; p.append(a); c.append(dl, p); lg.append(c);

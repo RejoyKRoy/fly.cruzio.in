@@ -7,6 +7,8 @@ legs.json is a list of objects with ONLY these keys:
   seats (number or null), price (whole rupees or null), basis
 basis is "Whole aircraft" or "Per seat". A null price shows "Price on request".
 Any other key stops the run, so private notes cannot be published.
+A leg is left out from 4 hours before its departure time (India time). A leg
+with no time stays until its date has passed. The page applies the same rule.
 """
 import datetime as dt, html, json, pathlib, re, sys, urllib.parse
 KEYS = {"date", "time", "from", "to", "aircraft", "seats", "price", "basis"}
@@ -36,6 +38,11 @@ def check(l):
         if l["basis"] not in ("Whole aircraft", "Per seat"): sys.exit("Refused: a price needs a basis")
     return d
 
+def on_sale(l, d, now):
+    if not l["time"]: return d >= now.date()
+    dep = dt.datetime.combine(d, dt.time.fromisoformat(l["time"]), IST)
+    return now < dep - dt.timedelta(hours=4)
+
 def row(l, d):
     day = f"{d:%a} {d.day} {d:%b %Y}"
     t = ""
@@ -59,9 +66,9 @@ def row(l, d):
 def main():
     legs = json.load(open(sys.argv[1], encoding="utf-8"))
     stamp = dt.datetime.strptime(sys.argv[2], "%Y-%m-%d %H:%M")
-    today = dt.datetime.now(IST).date()
+    now = dt.datetime.now(IST)
     items = sorted(((check(l), l) for l in legs), key=lambda x: (x[0], x[1]["time"]))
-    items = [(d, l) for d, l in items if d >= today]
+    items = [(d, l) for d, l in items if on_sale(l, d, now)]
     hour = f"{stamp.hour%12 or 12}:{stamp:%M} {'am' if stamp.hour<12 else 'pm'}"
     body = '<ul class="legs">' + "".join(row(l, d) for d, l in items) + "</ul>"
     hide = " hidden" if items else ""
