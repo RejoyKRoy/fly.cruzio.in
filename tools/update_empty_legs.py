@@ -58,7 +58,7 @@ def row(l, d):
         price, label = "", "Price on request"
         msg = f"Hi Cruzio, please share the price for this empty leg: {route}, {day}. Passengers: "
     e = html.escape
-    url = "https://wa.me/919605370108?text=" + urllib.parse.quote(msg, safe="")
+    url = "https://wa.me/919047070494?text=" + urllib.parse.quote(msg, safe="")
     return (f'<li data-d="{d}"><p class="d">{day}</p><div><h3>{e(route)}</h3><p>{e(meta)}</p></div>'
             f'<p class="p">{price}</p><a class="btn" href="{url}" target="_blank" rel="noopener" '
             f'aria-label="{label}: {e(route)}, {day}">{label}</a></li>')

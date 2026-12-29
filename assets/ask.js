@@ -1,7 +1,7 @@
 // "Ask Fly Cruzio" chat window. Replies come from the assistant at ask.cruzio.in. The chat stays in this browser tab
 // and nothing reaches the team until the visitor taps the WhatsApp button.
 (() => {
-  const API = 'https://ask.cruzio.in/', WA = 'https://wa.me/919605370108?text=', KEY = 'fly-ask', MAX = 30;
+  const API = 'https://ask.cruzio.in/', WA = 'https://wa.me/919047070494?text=', KEY = 'fly-ask', MAX = 30;
   let state = { log: [], trip: null, est: null, open: false };
   try { state = { ...state, ...JSON.parse(sessionStorage.getItem(KEY) || '{}') }; } catch (e) {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
@@ -9,15 +9,15 @@
 
   const css = el('style');
   css.textContent = `#fchat-b{position:fixed;z-index:35;right:24px;bottom:24px;display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 20px;border:0;border-radius:27px;background:#e3c9a4;color:#2c0711;font:600 17px/1.2 Jost,Futura,Arial,sans-serif;cursor:pointer;box-shadow:0 8px 28px #0009}#fchat-b:hover{background:#f1dfc4}#fchat-b svg{flex:none}
-#fchat{position:fixed;z-index:70;right:24px;bottom:24px;width:400px;height:min(660px,calc(100dvh - 48px));display:flex;flex-direction:column;background:#430d1c;color:#f3ebe7;font:400 17px/1.5 Jost,Futura,Arial,sans-serif;box-shadow:0 20px 70px #000b;border:1px solid #74303f}#fchat[hidden]{display:none}
-#fchat header{display:flex;align-items:center;gap:12px;padding:14px 10px 12px 18px;background:#2c0711}#fchat header div{flex:1}#fchat header b{display:block;font:400 23px/1.15 Italiana,Didot,Georgia,serif}#fchat header small{font-size:14px;color:#dcc3bd}#fchat header button{width:46px;height:46px;border:0;background:none;color:#f3ebe7;font-size:28px;line-height:1;cursor:pointer}
+#fchat{position:fixed;z-index:70;right:24px;bottom:24px;width:400px;height:min(660px,calc(100dvh - 48px));display:flex;flex-direction:column;background:#430d1c;color:#f3ebe7;font:400 18px/1.5 Jost,Futura,Arial,sans-serif;box-shadow:0 20px 70px #000b;border:1px solid #74303f}#fchat[hidden]{display:none}
+#fchat header{display:flex;align-items:center;gap:12px;padding:14px 10px 12px 18px;background:#2c0711}#fchat header div{flex:1}#fchat header b{display:block;font:400 23px/1.15 Italiana,Didot,Georgia,serif}#fchat header small{font-size:16px;color:#dcc3bd}#fchat header button{width:46px;height:46px;border:0;background:none;color:#f3ebe7;font-size:28px;line-height:1;cursor:pointer}
 #fchat .lg{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px;display:flex;flex-direction:column;gap:12px}#fchat .m{max-width:86%;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere}#fchat .a{align-self:flex-start;background:#5e2f3b}#fchat .u{align-self:flex-end;background:#e3c9a4;color:#2c0711}
-#fchat .est{background:#2c0711;padding:14px 16px;border-top:2px solid #e3c9a4}#fchat .est b{display:block;font-weight:600;margin-bottom:4px}#fchat .est dl{margin:0}#fchat .est dl div{padding:10px 0;border-bottom:1px solid #74303f}#fchat .est dt{font-weight:600}#fchat .est dt span{font-weight:400;color:#dcc3bd;font-size:15px}#fchat .est dd{margin:0;color:#e3c9a4}#fchat .est p{margin:10px 0 0;font-size:14px;color:#dcc3bd}
+#fchat .est{background:#2c0711;padding:14px 16px;border-top:2px solid #e3c9a4}#fchat .est b{display:block;font-weight:600;margin-bottom:4px}#fchat .est dl{margin:0}#fchat .est dl div{padding:10px 0;border-bottom:1px solid #74303f}#fchat .est dt{font-weight:600}#fchat .est dt span{font-weight:400;color:#dcc3bd;font-size:17px}#fchat .est dd{margin:0;color:#e3c9a4}#fchat .est p{margin:10px 0 0;font-size:16px;color:#dcc3bd}
 #fchat .ch{display:flex;flex-wrap:wrap;gap:8px}#fchat .ch button{min-height:44px;padding:8px 14px;border:1px solid #e3c9a4;background:none;color:#f3ebe7;font:inherit;font-size:16px;text-align:left;cursor:pointer}#fchat .ch button:hover{background:#5e2f3b}
 #fchat .dots{display:flex;gap:6px;padding:16px 14px}#fchat .dots i{width:7px;height:7px;border-radius:50%;background:#e3c9a4;animation:askd 1.1s infinite}#fchat .dots i:nth-child(2){animation-delay:.18s}#fchat .dots i:nth-child(3){animation-delay:.36s}@keyframes askd{0%,70%,100%{opacity:.25}35%{opacity:1}}
 #fchat .wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0 14px 10px;padding:8px 14px;background:#a81f43;color:#fff;font-weight:600;text-decoration:none}#fchat .wa:hover{background:#c02a51}#fchat .wa[hidden]{display:none}
 #fchat form{display:flex;gap:8px;padding:0 14px}#fchat textarea{flex:1;min-height:50px;max-height:120px;padding:12px 14px;border:1px solid #a86b78;border-radius:0;background:#2c0711;color:#f3ebe7;font:inherit;resize:none}#fchat textarea::placeholder{color:#c9aaa6}#fchat form button{min-width:74px;border:0;background:#e3c9a4;color:#2c0711;font:inherit;font-weight:600;cursor:pointer}#fchat form button:disabled{opacity:.5;cursor:default}
-#fchat .fine{padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));font-size:13px;line-height:1.4;color:#dcc3bd;margin:0;max-width:none}#fchat .fine a{color:inherit}#fchat :focus-visible,#fchat-b:focus-visible{outline:3px solid #f1dfc4;outline-offset:2px}
+#fchat .fine{padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));font-size:15px;line-height:1.4;color:#dcc3bd;margin:0;max-width:none}#fchat .fine a{color:inherit}#fchat :focus-visible,#fchat-b:focus-visible{outline:3px solid #f1dfc4;outline-offset:2px}
 @media(max-width:820px){#fchat-b{right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));min-height:50px;padding:8px 16px;font-size:16px}}@media(max-width:560px){#fchat{inset:0;width:auto;height:100dvh;border:0}}
 @media(prefers-reduced-motion:reduce){#fchat .dots i{animation:none;opacity:.7}}`;
   document.head.append(css);
