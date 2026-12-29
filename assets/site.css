@@ -1,4 +1,4 @@
-@font-face{font-family:Jost;src:url(/assets/jost.woff2) format("woff2");font-weight:300 700;font-display:swap}@font-face{font-family:Jost;src:url(/assets/rupee.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+20B9}@font-face{font-family:Bodoni Moda;src:url(/assets/bodoni.woff2) format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:Jost;src:url(/assets/jost.woff2) format("woff2");font-weight:300 700;font-display:swap}@font-face{font-family:Jost;src:url(/assets/rupee.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+20B9}@font-face{font-family:Italiana;src:url(/assets/italiana.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{color-scheme:dark;--bg:#2c0711;--up:#430d1c;--ink:#f3ebe7;--soft:#dcc3bd;--line:#74303f;--hot:#e3c9a4}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:90px;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Jost,Futura,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -34,14 +34,14 @@ details.q{border-top:1.5px solid var(--line)}details.q:last-child{border-bottom:
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 body{font-size:18px}
-h1,h2,#fleet h3,#chk h3,#stub .rt{font-family:"Bodoni Moda",Didot,Georgia,serif;font-weight:400;letter-spacing:-.015em}
+h1,h2,#fleet h3,#chk h3,#stub .rt{font-family:Italiana,Didot,Georgia,serif;font-weight:400;letter-spacing:-.015em}
 #stub .rt{letter-spacing:0}
 .logo{font-size:23px;font-weight:500;letter-spacing:0}.logo img{width:46px;height:46px;flex:none}
 a.btn[href*="wa.me"],#wa{background:#a81f43;color:#fff}a.btn[href*="wa.me"]:hover,#wa:hover{background:#c02a51}
-#ft h2{font-family:Jost,Futura,sans-serif;font-weight:500;font-size:17px}
+#ft h2{font-family:Jost,Futura,sans-serif;font-weight:500;font-size:17px}.logo span{font-family:Italiana,Didot,Georgia,serif;font-size:29px;font-weight:400;line-height:1;letter-spacing:0;-webkit-text-stroke:.35px}.logo small{font-family:Jost,Futura,sans-serif;line-height:1.2;-webkit-text-stroke:0}h1,h2,h3{font-synthesis:none}body h1,body h2,.duo h3,#fleet h3,#chk h3,#stub .rt,#bn{letter-spacing:0;-webkit-text-stroke:.012em}#ft h2{-webkit-text-stroke:0}
 #car a.btn{background:#2c0711;color:#fff}#car a.btn:hover{background:#4a0d1e}
 #map .arc{stroke:#fff}
-.duo{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px)}.duo li{border-top:1.500px solid #e3c9a4;padding-top:22px}.duo h3{font-family:"Bodoni Moda",Didot,Georgia,serif;font-weight:400;font-size:clamp(44px,6vw,76px);line-height:1}.duo b{display:block;margin:12px 0 10px;font-weight:500;font-size:20px;color:#e3c9a4}
+.duo{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px)}.duo li{border-top:1.500px solid #e3c9a4;padding-top:22px}.duo h3{font-family:Italiana,Didot,Georgia,serif;font-weight:400;font-size:clamp(44px,6vw,76px);line-height:1}.duo b{display:block;margin:12px 0 10px;font-weight:500;font-size:20px;color:#e3c9a4}
 .story p{font-size:clamp(19px,1.700vw,22px);line-height:1.6;max-width:60ch}.story p+p{margin-top:20px}
 @media(max-width:700px){.duo{grid-template-columns:1fr}}
 h2+.lead{margin-top:14px}
