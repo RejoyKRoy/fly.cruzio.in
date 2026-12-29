@@ -1,0 +1,36 @@
+/* Boarding-pass buttons in brushed metal, and the small jet mouse pointer. Loaded on every page. */
+html .btn.btn{
+  --st:44px; /* width of the tear-off stub */
+  --c:#2c0711;--m:linear-gradient(172deg,#fbeed4,#e3c9a4 36%,#bd9d70 72%,#e9d3ad);
+  position:relative;padding-right:calc(var(--st) + 18px);color:var(--c);text-align:center;
+  background:linear-gradient(105deg,#fff0 42%,#fffc 50%,#fff0 58%) 160% 0/260% 100% no-repeat,var(--m);
+  box-shadow:inset 0 1px 0 #fff8,inset 0 -1px 0 #0005;
+  -webkit-mask:radial-gradient(circle 7px at calc(100% - var(--st)) 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 7px at calc(100% - var(--st)) 100%,#0000 96%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 7px at calc(100% - var(--st)) 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 7px at calc(100% - var(--st)) 100%,#0000 96%,#000) bottom/100% 51% no-repeat;
+  transition:background-position 0s}
+html .btn.btn::before{content:"";position:absolute;right:calc(var(--st) - 1px);top:11px;bottom:11px;border-left:2px dashed currentColor;opacity:.5}
+html .btn.btn::after{content:"";position:absolute;right:calc(var(--st)/2 - 10px);top:calc(50% - 10px);width:20px;height:20px;background:currentColor;transition:transform .3s;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M23 12c0-.9-1.2-1.500-2.500-1.500H15L9.500 2H7.300l2.600 8.500H5L3 8H1.300L2.500 12l-1.200 4H3l2-2.500h4.900L7.300 22h2.200L15 13.500h5.500c1.300 0 2.500-.6 2.500-1.500z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M23 12c0-.9-1.2-1.500-2.500-1.500H15L9.500 2H7.300l2.600 8.500H5L3 8H1.300L2.500 12l-1.200 4H3l2-2.500h4.900L7.300 22h2.200L15 13.500h5.500c1.300 0 2.500-.6 2.500-1.500z'/%3E%3C/svg%3E") center/contain no-repeat}
+html .btn.btn:hover,html .btn.btn:active{background:linear-gradient(105deg,#fff0 42%,#fffc 50%,#fff0 58%) -60% 0/260% 100% no-repeat,var(--m);transition:background-position .8s}
+html .btn.btn:hover::after,html .btn.btn:active::after{transform:translateX(4px)}
+/* The mask would cut off an outline, so keyboard focus is drawn inside */
+html .btn.btn:focus-visible{outline:0;box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 5px #fff}
+html .btn.btn.alt,html .btn.btn.gh{--c:#fff;--m:linear-gradient(172deg,#8a4a59,#5e2f3b 38%,#3f1a25 74%,#6a3644)}
+html .btn.btn[href*="wa.me"],html #wa.btn.btn{--c:#fff;--m:linear-gradient(172deg,#cf3f66,#a81f43 38%,#7c1532 74%,#a81f43)}
+html #car .btn.btn,html #form .btn.btn.alt{--c:#fff;--m:linear-gradient(172deg,#6a2135,#3c0d1b 40%,#240509 76%,#4a1424)}
+html #bar .btn.btn{--st:36px;padding-left:16px;padding-right:50px}html #bar .btn.btn::before{top:9px;bottom:9px}
+html #go .btn.btn{--st:34px;padding:8px 40px 8px 6px}html #go .btn.btn::after{width:17px;height:17px;top:calc(50% - 8.5px);right:calc(var(--st)/2 - 8.5px)}
+html .legs .btn.btn{--st:34px;padding:10px 46px 10px 12px;white-space:nowrap}
+html #fleet .btn.btn{--st:36px;padding-left:18px;padding-right:50px;white-space:nowrap}
+@media(min-width:1001px){html #fleet .tx .in{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr) auto;gap:20px 30px}html #fleet .tx{bottom:96px}html #fleet dl{gap:14px 18px}html #fleet dd{font-size:clamp(18px,1.55vw,23px);white-space:nowrap}}
+/* The Menu and Ask us buttons share the metal, not the ticket shape */
+html .mn summary{background:linear-gradient(172deg,#8a4a59,#5e2f3b 38%,#3f1a25 74%,#6a3644)}html #fchat-b{background:linear-gradient(172deg,#fbeed4,#e3c9a4 36%,#bd9d70 72%,#e9d3ad)}
+@media(max-width:480px){html .btn.btn{padding-left:20px}}
+@media(prefers-reduced-motion:reduce){html .btn.btn,html .btn.btn::after{transition:none!important}html .btn.btn:hover::after{transform:none}}
+/* Small jet pointer: only where there is a mouse. Typing boxes keep the text bar. */
+@media(hover:hover) and (pointer:fine){
+  html,html body{cursor:url(/assets/jet.png) 28 4,default;cursor:-webkit-image-set(url(/assets/jet.png) 1x,url(/assets/jet-2x.png) 2x) 28 4,default;cursor:image-set(url(/assets/jet.png) 1x,url(/assets/jet-2x.png) 2x) 28 4,default}
+  html a,html button:not(:disabled),html summary,html select,html label,html #map .c,html #fchat-b,html #fchat button:not(:disabled){cursor:url(/assets/jet-go.png) 28 4,pointer;cursor:-webkit-image-set(url(/assets/jet-go.png) 1x,url(/assets/jet-go-2x.png) 2x) 28 4,pointer;cursor:image-set(url(/assets/jet-go.png) 1x,url(/assets/jet-go-2x.png) 2x) 28 4,pointer}
+  html input,html textarea{cursor:text}
+}
